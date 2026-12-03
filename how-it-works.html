@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>How it works — PeekGuard</title>
+  <meta name="description" content="How PeekGuard works: OpenCV.js face detection, WebAssembly in a Web Worker, and IndexedDB, explained in plain words.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235e5ce6'/%3E%3Cpath d='M16 7l8 3v6c0 5-3.5 8-8 9.5C11.5 24 8 21 8 16v-6z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="wrap page">
+    <nav class="header-links"><a class="nav-link" href="./">← Back to PeekGuard</a><a class="nav-link" href="resources.html">Resources</a></nav>
+    <h1>How PeekGuard works</h1>
+    <p class="lede">“Shoulder surfing” is when someone reads your screen from behind you: a password, a bank balance, a private message. No hacking needed. PeekGuard watches for it with your camera, and nothing it sees ever leaves your device.</p>
+
+    <div class="steps">
+      <div><strong>1. Your camera</strong>A few times a second, PeekGuard takes one small frame.</div>
+      <div><strong>2. OpenCV.js</strong>Finds every face in the frame.</div>
+      <div><strong>3. WebAssembly</strong>Does that fast, in a background helper.</div>
+      <div><strong>4. IndexedDB</strong>Keeps the peek log, with faces blurred.</div>
+    </div>
+
+    <h2>OpenCV.js: the eyes</h2>
+    <p><strong>OpenCV</strong> is a free computer vision toolbox that has been used for over twenty years in robots, cars and phone cameras. <strong>OpenCV.js</strong> is the same toolbox packaged to run inside a web page.</p>
+    <p>PeekGuard uses its <strong>Haar cascade face detector</strong>. It was trained on thousands of pictures with and without faces, and learned simple light-and-dark patterns. One example: the area around the eyes is usually darker than the cheeks. For each frame PeekGuard:</p>
+    <ol>
+      <li><strong>Turns it gray</strong> (<code>cvtColor</code>). Faces are found by light and dark, not color.</li>
+      <li><strong>Evens out the lighting</strong> (<code>equalizeHist</code>), so a face in a dim room is still found.</li>
+      <li><strong>Looks for faces at every size</strong> (<code>detectMultiScale</code>). A near face is big, and someone farther behind you is smaller.</li>
+      <li><strong>Counts them.</strong> One face is you. Two or more for about a second means someone may be peeking, so the screen is covered by a blurred curtain.</li>
+      <li><strong>Blurs every face before saving</strong> (<code>resize</code> to pixelate, then <code>GaussianBlur</code>). The log records <em>that</em> someone looked, not <em>who</em>.</li>
+    </ol>
+
+    <h2>WebAssembly: the fast engine</h2>
+    <p>OpenCV is written in C++, a language built for speed. <strong>WebAssembly</strong> (Wasm) lets the browser run that code at nearly the speed of a desktop program. Think of it as shipping a pre-built engine instead of the blueprints. The engine is about 10 MB, so the first visit shows “Loading OpenCV…” for a moment, and after that your browser keeps a copy.</p>
+    <h3>Why the page never freezes</h3>
+    <p>Looking for faces five times a second is heavy work. PeekGuard does it in a <strong>Web Worker</strong>, a helper that works in the background, so buttons and scrolling stay smooth. If the helper ever gets stuck for 15 seconds, PeekGuard restarts it on its own.</p>
+    <h3>Tidying up</h3>
+    <p>WebAssembly gives OpenCV its own block of memory, and the browser's automatic clean-up can't see inside it. So PeekGuard deletes every picture it makes (every <code>cv.Mat</code>) as soon as it is done with it. Otherwise memory would fill up after a few minutes of guarding.</p>
+
+    <h2>IndexedDB: the filing cabinet</h2>
+    <p><strong>IndexedDB</strong> is a small database built into every modern browser. Each website gets its own private drawer. PeekGuard keeps three things there:</p>
+    <ul>
+      <li><strong>events</strong>: each peek, with the time, the number of faces and a blurred snapshot.</li>
+      <li><strong>settings</strong>: your sensitivity and sound choices.</li>
+      <li><strong>assets</strong>: a saved copy of the face model (about 0.9 MB), so it is not downloaded again.</li>
+    </ul>
+    <p>That's why your log is still there after you close the tab. <strong>Reset app data</strong>, at the bottom of the main page, deletes the whole database. To see it yourself in Chrome: right-click → <strong>Inspect</strong> → <strong>Application</strong> → <strong>IndexedDB</strong> → <strong>peekguard</strong>.</p>
+
+    <h2>Privacy, by design</h2>
+    <div class="box">
+      <ul>
+        <li><strong>On-device only.</strong> No server, no account, no upload. Netlify only delivers the files; all the work happens in your browser.</li>
+        <li><strong>Nothing recorded.</strong> Frames are looked at and thrown away. Only the snapshot of a peek is kept, and its faces are blurred before it is saved.</li>
+        <li><strong>You are in control.</strong> The camera is off until you press Start, and you can delete any event or reset everything.</li>
+      </ul>
+    </div>
+
+    <h2>Limits to know</h2>
+    <table>
+      <tr><th>Situation</th><th>What happens</th></tr>
+      <tr><td>Someone looks from the side (profile)</td><td>The detector was trained on faces looking toward the camera, so side views are often missed.</td></tr>
+      <tr><td>Very dark room or strong backlight</td><td>Faces may be missed. More light in front of you helps.</td></tr>
+      <tr><td>A poster or photo with a face behind you</td><td>It counts as a face. Lower the sensitivity, or press “I'm safe”; it will not alert again until the extra face leaves.</td></tr>
+      <tr><td>Masks, hats, or faces far away</td><td>Smaller or covered faces are harder to find.</td></tr>
+      <tr><td>Fairness</td><td>Classic detectors can work less well for some skin tones or lighting conditions. PeekGuard does not identify anyone. It only counts faces, and it is a helper, not a guarantee.</td></tr>
+    </table>
+
+    <h2>Where it runs</h2>
+    <p>The whole app is a handful of plain files: a page, a stylesheet, some JavaScript, the OpenCV engine and the face model. They are served by Netlify over https, which browsers require before they allow the camera.</p>
+  </div>
+</body>
+</html>

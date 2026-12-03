@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PeekGuard — know when someone is reading over your shoulder</title>
+  <meta name="description" content="A shoulder-surfing detector that runs entirely in your browser with OpenCV.js. Your camera never leaves your device.">
+  <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235e5ce6'/%3E%3Cpath d='M16 7l8 3v6c0 5-3.5 8-8 9.5C11.5 24 8 21 8 16v-6z' fill='white'/%3E%3Ccircle cx='16' cy='15.5' r='2.6' fill='%235e5ce6'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-state="loading">
+  <div class="wrap">
+    <header class="app-header">
+      <div>
+        <h1><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><circle cx="12" cy="11" r="2.2"/></svg></span>PeekGuard</h1>
+        <p class="subtitle">Get warned when someone is reading over your shoulder. Your camera never leaves this device.</p>
+      </div>
+      <nav class="header-links" aria-label="About this app">
+        <a class="nav-link" href="how-it-works.html">How it works</a>
+        <a class="nav-link" href="resources.html">Resources</a>
+      </nav>
+    </header>
+
+    <div id="banner" class="banner" role="alert" hidden>
+      <span id="banner-text"></span>
+      <button type="button" class="btn btn-secondary" id="banner-btn">Reload</button>
+    </div>
+
+    <main>
+      <section class="stage" aria-label="Guard">
+        <div class="mode-switch segmented" role="tablist" aria-label="Mode">
+          <button type="button" role="tab" id="tab-camera" aria-selected="true">Live camera</button>
+          <button type="button" role="tab" id="tab-photo" aria-selected="false">Test with a photo</button>
+        </div>
+
+        <!-- Live camera -->
+        <div id="panel-camera" class="panel">
+          <div class="viewer" id="viewer">
+            <video id="video" playsinline muted></video>
+            <canvas id="overlay" class="overlay" aria-hidden="true"></canvas>
+            <div class="viewer-empty" id="camera-empty">
+              <div class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
+              <h2>Start guarding your screen</h2>
+              <p>PeekGuard counts the faces your camera can see. If a second face appears behind you, it hides your screen and logs what happened.</p>
+              <p class="fine">The video is processed on this device and is never uploaded or recorded.</p>
+            </div>
+            <div class="viewer-empty denied" id="camera-denied" hidden>
+              <h2>Camera is blocked</h2>
+              <p id="denied-text">Allow camera access in Chrome: click the icon at the left of the address bar, set Camera to Allow, then reload. Or try PeekGuard with a photo instead.</p>
+              <button type="button" class="btn btn-secondary" id="denied-photo">Test with a photo</button>
+            </div>
+            <div class="live-chip" id="live-chip" hidden><span class="dot"></span><span id="face-count">0 faces</span></div>
+          </div>
+          <div class="controls">
+            <button type="button" class="btn btn-primary needs-ready" id="start-btn" disabled>Start guarding</button>
+            <label class="field">
+              <span>Sensitivity</span>
+              <select id="sensitivity">
+                <option value="low">Low: alert after 2 seconds</option>
+                <option value="medium" selected>Medium: alert after 1 second</option>
+                <option value="high">High: alert right away</option>
+              </select>
+            </label>
+            <label class="switch"><input type="checkbox" id="sound" checked><span>Sound</span></label>
+          </div>
+        </div>
+
+        <!-- Test with a photo -->
+        <div id="panel-photo" class="panel" hidden>
+          <div class="viewer photo-viewer">
+            <img id="photo-result" alt="Result with faces blurred" hidden>
+            <div class="viewer-empty" id="photo-empty">
+              <div class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/></svg></div>
+              <h2>No second person handy?</h2>
+              <p>Choose a photo, or try one of the samples. PeekGuard runs the same face detection it uses on your camera.</p>
+              <div class="actions">
+                <button type="button" class="btn btn-primary needs-ready" id="choose-btn" disabled>Choose Photo</button>
+              </div>
+              <p class="samples">Samples:
+                <button type="button" class="link needs-ready" id="sample-alone" disabled>Working alone</button> ·
+                <button type="button" class="link needs-ready" id="sample-peek" disabled>Someone peeking</button>
+              </p>
+              <p class="fine">Sample faces were generated by AI (StyleGAN); they are not real people.</p>
+            </div>
+          </div>
+          <div class="verdict" id="verdict" hidden></div>
+          <div class="controls" id="photo-controls" hidden>
+            <button type="button" class="btn btn-secondary needs-ready" id="choose-btn-2">Choose Another</button>
+            <button type="button" class="link needs-ready" id="sample-alone-2">Working alone</button>
+            <button type="button" class="link needs-ready" id="sample-peek-2">Someone peeking</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="log" aria-labelledby="log-heading">
+        <div class="log-head">
+          <h2 id="log-heading">Peek log <span class="count" id="log-count"></span></h2>
+          <button type="button" class="link" id="clear-log" hidden>Clear log</button>
+        </div>
+        <p class="empty-log" id="empty-log">No peeks yet. When PeekGuard sees more than one face, it saves the time and a snapshot here, with every face blurred.</p>
+        <ul id="log" class="grid"></ul>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span id="storage-line">Saved in this browser only.</span>
+      <div class="links">
+        <a class="nav-link" href="how-it-works.html">How it works</a>
+        <a class="nav-link" href="resources.html">Resources</a>
+        <a class="nav-link" href="https://github.com/Greatefulheart/PeekGuard" target="_blank" rel="noopener">Source code</a>
+        <button type="button" id="reset-btn" class="link danger">Reset app data</button>
+      </div>
+    </footer>
+  </div>
+
+  <input type="file" id="file-input" accept="image/*" hidden>
+
+  <!-- Privacy curtain: covers the page when someone is peeking -->
+  <div id="curtain" class="curtain" role="alertdialog" aria-modal="true" aria-labelledby="curtain-title" hidden>
+    <div class="curtain-card">
+      <div class="curtain-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
+      <h2 id="curtain-title">Someone may be looking at your screen</h2>
+      <p id="curtain-text">PeekGuard saw 2 faces. Your screen is hidden until only you are in view.</p>
+      <button type="button" class="btn btn-primary" id="curtain-ok">I'm safe, show my screen</button>
+    </div>
+  </div>
+
+  <!-- status pill -->
+  <div class="dock">
+    <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+    <div id="status" class="pill" role="status" aria-live="polite" data-tone="busy">
+      <span class="spinner" aria-hidden="true"></span>
+      <span id="status-text">Loading OpenCV…</span>
+    </div>
+  </div>
+
+  <dialog id="reset-confirm" class="alert" aria-labelledby="reset-title">
+    <h2 id="reset-title">Reset app data?</h2>
+    <p>This deletes the peek log, your settings and the cached face model on this device, then restarts PeekGuard. It can't be undone.</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-secondary" id="reset-cancel" autofocus>Cancel</button>
+      <button type="button" class="btn btn-danger" id="reset-ok">Reset</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

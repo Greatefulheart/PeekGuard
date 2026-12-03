@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Resources — PeekGuard</title>
+  <meta name="description" content="Every link PeekGuard relies on: official OpenCV.js, WebAssembly, IndexedDB and Netlify documentation.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%235e5ce6'/%3E%3Cpath d='M16 7l8 3v6c0 5-3.5 8-8 9.5C11.5 24 8 21 8 16v-6z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="wrap page">
+    <nav class="header-links"><a class="nav-link" href="./">← Back to PeekGuard</a><a class="nav-link" href="how-it-works.html">How it works</a></nav>
+    <h1>Resources</h1>
+    <p class="lede">Every link this project relies on.</p>
+
+    <h2>This project</h2>
+    <ul class="res-list">
+      <li><a href="https://github.com/Greatefulheart/PeekGuard">PeekGuard source code on GitHub</a><span>The app, research docs, agent team (.claude/agents), skills and knowledge folders.</span></li>
+      <li><a href="https://cvfinal-doc-scanner.netlify.app/guide/">CAI 2840 final exam guide: “The Browser Is the Computer”</a><span>The step-by-step guide this project follows.</span></li>
+      <li><a href="https://cvfinal-doc-scanner.netlify.app/">Worked example: Smart Document Scanner</a><span>The instructor's example app.</span></li>
+    </ul>
+
+    <h2>OpenCV.js</h2>
+    <ul class="res-list">
+      <li><a href="https://docs.opencv.org/4.13.0/d5/d10/tutorial_js_root.html">OpenCV.js Tutorials</a><span>The official starting point.</span></li>
+      <li><a href="https://docs.opencv.org/4.13.0/d0/d84/tutorial_js_usage.html">Using OpenCV.js</a><span>How to load opencv.js and know when it is ready.</span></li>
+      <li><a href="https://docs.opencv.org/4.13.0/d2/d99/tutorial_js_face_detection.html">Face Detection using Haar Cascades</a><span>CascadeClassifier and detectMultiScale, the heart of PeekGuard.</span></li>
+      <li><a href="https://docs.opencv.org/4.13.0/df/d6c/tutorial_js_face_detection_camera.html">Face Detection in Video Capture</a><span>Running the detector on live webcam frames.</span></li>
+      <li><a href="https://docs.opencv.org/4.13.0/d2/df0/tutorial_js_table_of_contents_imgproc.html">Image Processing in OpenCV.js</a><span>cvtColor, equalizeHist, resize and GaussianBlur.</span></li>
+      <li><a href="https://github.com/opencv/opencv/tree/4.x/data/haarcascades">OpenCV Haar cascade files</a><span>Source of haarcascade_frontalface_default.xml.</span></li>
+      <li><a href="https://www.npmjs.com/package/@techstark/opencv-js">@techstark/opencv-js 4.12.0</a><span>The prebuilt opencv.js (WebAssembly embedded) served from vendor/opencv/.</span></li>
+    </ul>
+
+    <h2>WebAssembly and Web Workers</h2>
+    <ul class="res-list">
+      <li><a href="https://webassembly.org/">WebAssembly.org</a><span>What WebAssembly is and why it is fast and safe.</span></li>
+      <li><a href="https://developer.mozilla.org/en-US/docs/WebAssembly">MDN: WebAssembly</a><span>Concepts, modules and memory.</span></li>
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers">MDN: Using Web Workers</a><span>Running heavy work off the main thread.</span></li>
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects">MDN: Transferable objects</a><span>Sending camera frames (ImageBitmap) to the worker without copying.</span></li>
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/OffscreenCanvas">MDN: OffscreenCanvas</a><span>Reading pixels and making JPEG snapshots inside the worker.</span></li>
+    </ul>
+
+    <h2>IndexedDB</h2>
+    <ul class="res-list">
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API">MDN: IndexedDB API</a><span>The browser's built-in database.</span></li>
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB">MDN: Using IndexedDB</a><span>Versions, onupgradeneeded, transactions, cursors.</span></li>
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria">MDN: Storage quotas and eviction criteria</a><span>How much a site can store, and what happens when it is full.</span></li>
+      <li><a href="https://developer.chrome.com/docs/devtools/storage/indexeddb">Chrome DevTools: View and change IndexedDB data</a><span>How to inspect or delete the peekguard database.</span></li>
+    </ul>
+
+    <h2>Camera and privacy</h2>
+    <ul class="res-list">
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia">MDN: MediaDevices.getUserMedia()</a><span>Asking for the camera, and the errors to handle.</span></li>
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts">MDN: Secure contexts</a><span>Why the camera only works over https.</span></li>
+      <li><a href="https://github.com/NVlabs/stylegan">NVIDIA StyleGAN</a><span>Source of the AI-generated (not real) faces in the sample photos (CC BY-NC 4.0).</span></li>
+    </ul>
+
+    <h2>Deploying</h2>
+    <ul class="res-list">
+      <li><a href="https://docs.netlify.com/configure-builds/file-based-configuration/">Netlify: File-based configuration (netlify.toml)</a><span>Publish folder and build settings.</span></li>
+      <li><a href="https://docs.netlify.com/routing/headers/">Netlify: Custom headers</a><span>Caching and MIME types for opencv.js, .wasm and the face model.</span></li>
+      <li><a href="https://code.claude.com/docs/en/sub-agents">Claude Code: Subagents</a> · <a href="https://code.claude.com/docs/en/skills">Skills</a><span>How the expert agent team in this repo is defined.</span></li>
+    </ul>
+  </div>
+</body>
+</html>
