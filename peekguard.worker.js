@@ -1,7 +1,7 @@
 /* PeekGuard vision worker
  * Runs OpenCV.js (WebAssembly) off the main thread so the page never freezes.
  * Messages in:  {type:'init', cascade:ArrayBuffer}
- *               {type:'detect', id, bitmap:ImageBitmap, snapshot:boolean, minSize:number}
+ *               {type:'detect', id, bitmap:ImageBitmap, snapshot:boolean, minFaceRatio:number}
  * Messages out: {type:'ready'} | {type:'error', id?, message}
  *               {type:'result', id, faces:[{x,y,width,height}], width, height, ms, snapshot?:Blob}
  * Rule: every cv.Mat / cv.RectVector created here is deleted in a finally block.
@@ -11,6 +11,7 @@ self.importScripts('vendor/opencv/opencv.js');
 
 let cvReady = null;
 let classifier = null;
+const CASCADE_MIN_FACE_PX = 24;
 
 function whenCvReady() {
   if (cvReady) return cvReady;
@@ -80,7 +81,7 @@ async function detect(msg) {
   try {
     cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
     cv.equalizeHist(gray, gray); // evens out lighting so faces in dim rooms are still found
-    const min = Math.max(24, Math.round((msg.minSize || 0.08) * Math.min(src.cols, src.rows)));
+    const min = Math.max(CASCADE_MIN_FACE_PX, Math.round((msg.minFaceRatio ?? 0.08) * Math.min(src.cols, src.rows)));
     classifier.detectMultiScale(gray, faces, 1.1, 5, 0, new cv.Size(min, min), new cv.Size(0, 0));
     const list = [];
     for (let i = 0; i < faces.size(); i++) {

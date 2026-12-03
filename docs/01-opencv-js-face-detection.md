@@ -17,7 +17,7 @@ Haar-cascade detection was proposed by Paul Viola and Michael Jones in 2001. It 
 | Frame → Mat | `cv.matFromImageData(imageData)` | In a Web Worker there is no DOM `<img>`/`<canvas>`, so `cv.imread` is not available. We draw the ImageBitmap on an OffscreenCanvas, read its `ImageData` and turn it into an RGBA `cv.Mat`. |
 | Gray | `cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY)` | The cascade works on 8-bit single-channel images (CV_8U). |
 | Even lighting | `cv.equalizeHist(gray, gray)` | Spreads out the brightness so faces in dim or uneven light are still found. |
-| Find faces | `classifier.detectMultiScale(gray, faces, 1.1, 5, 0, minSize, maxSize)` | Scans the image at many scales. `scaleFactor` 1.1 means each scale is 10% smaller. `minNeighbors` 5 cuts false positives. `minSize` (8% of the short side) ignores tiny specks. |
+| Find faces | `classifier.detectMultiScale(gray, faces, 1.1, 5, 0, minSize, maxSize)` | Scans the image at many scales. `scaleFactor` 1.1 controls the steps between scales. `minNeighbors` 5 cuts false positives. Live camera scans down to the model's 24-pixel window so a smaller face behind you is not skipped. Photo tests still use a minimum of 8% of the short side or 24 pixels, whichever is larger. |
 | Blur faces for the snapshot | `mat.roi(rect)`, `cv.resize` (pixelate, INTER_AREA then INTER_NEAREST), `cv.GaussianBlur` | The saved evidence must not identify anyone. |
 | Outline | `cv.rectangle` | Shows where faces were. |
 | Display | (main thread) canvas `drawImage` / `<img>` from a Blob | `cv.imshow` needs a DOM canvas, which the worker does not have. |

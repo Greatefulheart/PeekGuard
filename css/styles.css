@@ -64,6 +64,8 @@ h1 { font-size: 30px; letter-spacing: -.02em; margin: 0; display: flex; align-it
 .viewer-empty .fine, .fine { font-size: 13px; opacity: .65; }
 .glyph { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 18px; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
 .actions { display: flex; gap: 10px; justify-content: center; margin: 14px 0 6px; }
+.denied .actions { flex-wrap: wrap; }
+.denied .btn { color: var(--text); text-decoration: none; }
 .samples { font-size: 14px; }
 .live-chip { position: absolute; z-index: 2; top: 12px; left: 12px; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; font-size: 14px; font-weight: 600; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .live-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: #30d158; box-shadow: 0 0 0 3px rgba(48,209,88,.3); }

@@ -27,7 +27,7 @@
     <ol>
       <li><strong>Turns it gray</strong> (<code>cvtColor</code>). Faces are found by light and dark, not color.</li>
       <li><strong>Evens out the lighting</strong> (<code>equalizeHist</code>), so a face in a dim room is still found.</li>
-      <li><strong>Looks for faces at every size</strong> (<code>detectMultiScale</code>). A near face is big, and someone farther behind you is smaller.</li>
+      <li><strong>Looks for faces at different sizes</strong> (<code>detectMultiScale</code>). Live camera checks for smaller faces too, so it can pick up someone farther behind you.</li>
       <li><strong>Counts them.</strong> One face is you. Two or more for about a second means someone may be peeking, so the screen is covered by a blurred curtain.</li>
       <li><strong>Blurs every face before saving</strong> (<code>resize</code> to pixelate, then <code>GaussianBlur</code>). The log records <em>that</em> someone looked, not <em>who</em>.</li>
     </ol>
