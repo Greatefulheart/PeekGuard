@@ -1,0 +1,1 @@
+**IndexedDB** is a small database built into every modern browser. Each website gets its own private drawer that other websites can't open. PeekGuard keeps your peek log there, so it is still there after you close the tab.

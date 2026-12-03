@@ -1,0 +1,5 @@
+/* Worked example: floating glass status pill with tone dots. */
+.pill { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px;
+  background: var(--glass); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); }
+.pill[data-tone="live"]::before { content: ""; width: 8px; height: 8px; border-radius: 50%;
+  background: #30d158; box-shadow: 0 0 0 3px rgba(48,209,88,.3); }
