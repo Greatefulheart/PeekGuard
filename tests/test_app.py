@@ -6,8 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 URL = sys.argv[1] if len(sys.argv) > 1 else None  # optional: test a live URL
 CAM = os.path.join(HERE, 'cam.y4m')
-if not os.path.exists(CAM):
-    subprocess.run([sys.executable, os.path.join(HERE, 'make_fake_camera.py')], check=True)
+subprocess.run([sys.executable, os.path.join(HERE, 'make_fake_camera.py')], check=True)
 server = None
 if not URL:
     server = subprocess.Popen([sys.executable, '-m', 'http.server', '8765', '-d', ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -48,12 +47,27 @@ with sync_playwright() as p:
     cached = page.evaluate("""new Promise(r=>{const q=indexedDB.open('peekguard');q.onsuccess=()=>{const t=q.result.transaction('assets').objectStore('assets').get('cascade');t.onsuccess=()=>r(!!(t.result&&t.result.bytes))}})""")
     check('Face model cached in IndexedDB', cached)
 
-    # live camera with fake video: alone -> peek -> alone
-    page.select_option('#sensitivity', 'high')
+    page.evaluate("""() => {
+        const video = document.querySelector('#video');
+        video.play = () => {
+            window.failedCameraTrack = video.srcObject.getVideoTracks()[0];
+            delete video.play;
+            return Promise.reject(new DOMException('Playback blocked', 'NotAllowedError'));
+        };
+    }""")
+    page.click('#start-btn')
+    page.wait_for_selector('#camera-denied:not([hidden])')
+    check('Failed playback releases the camera and allows a retry',
+          page.locator('#start-btn').is_enabled() and page.evaluate("""() =>
+              window.failedCameraTrack.readyState === 'ended' && !document.querySelector('#video').srcObject"""))
+
     page.click('#start-btn')
     try:
+        page.wait_for_function("document.querySelector('#face-count').textContent === '1 face'", timeout=10000)
+        check('Live camera finds one face without an alert', page.locator('#curtain').is_hidden())
         page.wait_for_selector('#curtain:not([hidden])', timeout=30000)
-        check('Live camera: curtain appears when 2 faces', True)
+        check('Live camera detects a distant second face and raises an alert',
+              page.locator('#face-count').text_content() == '2 faces')
         page.screenshot(path='' + HERE + '/shot-curtain.png')
         page.wait_for_selector('#curtain', state='hidden', timeout=30000)
         check('Curtain lifts when only one face remains', True)
@@ -81,9 +95,22 @@ with sync_playwright() as p:
 
     for path in ['how-it-works.html', 'resources.html']:
         r = page.goto(URL + path); check(f'{path} loads', r.status == 200)
+
+    preview = ctx.new_page()
+    preview.goto(URL)
+    preview.set_content(f'<iframe src="{URL}" allow="camera \'none\'" width="900" height="700"></iframe>')
+    embedded = preview.frame_locator('iframe')
+    embedded.locator('#start-btn').click(timeout=120000)
+    direct = embedded.locator('#camera-direct')
+    direct.wait_for()
+    with ctx.expect_page() as popup:
+        direct.click()
+    popup.value.wait_for_url(URL)
+    check('Blocked camera in a preview offers to open the app directly', True)
     b.close()
 
 if server: server.terminate()
 real_errors = [e for e in errors if 'favicon' not in e]
 check('No console errors', not real_errors, '; '.join(real_errors[:3]))
 print(f"\n{sum(ok for _, ok in results)}/{len(results)} checks passed")
+sys.exit(0 if all(ok for _, ok in results) else 1)

@@ -13,7 +13,7 @@ const CLEAR_FRAMES = 5;          // frames with only you before the curtain lift
 
 const state = {
   worker: null, ready: false, cascade: null, nextId: 1, pending: new Map(),
-  stream: null, guarding: false, busy: false, loopTimer: 0,
+  cameraSession: null, stream: null, guarding: false, busy: false, loopTimer: 0,
   streak: 0, clearStreak: 0, alertOn: false, armed: true,
   sensitivity: 'medium', sound: true, logUrls: [], saving: Promise.resolve(), resetting: false,
 };
@@ -105,7 +105,7 @@ function restartWorker(reason) {
 }
 
 /** Draw a video frame or image into a small canvas, hand it to the worker, wait for the faces. */
-async function detect(source, { snapshot = false, maxW = CAMERA_MAX_W } = {}) {
+async function detect(source, { snapshot = false, maxW = CAMERA_MAX_W, minFaceRatio = 0.08 } = {}) {
   const sw = source.videoWidth || source.naturalWidth;
   const sh = source.videoHeight || source.naturalHeight;
   const scale = Math.min(1, maxW / sw);
@@ -122,35 +122,69 @@ async function detect(source, { snapshot = false, maxW = CAMERA_MAX_W } = {}) {
       restartWorker('The vision worker got stuck, so PeekGuard restarted it.');
     }, DETECT_TIMEOUT_MS);
     state.pending.set(id, { resolve, reject, timer });
-    state.worker.postMessage({ type: 'detect', id, bitmap, snapshot, minSize: 0.08 }, [bitmap]);
+    state.worker.postMessage({ type: 'detect', id, bitmap, snapshot, minFaceRatio }, [bitmap]);
   });
 }
 
 // ---------- live camera ----------
 async function startGuarding() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    showDenied('This browser cannot use the camera here. Open PeekGuard in Chrome over https, or test with a photo.');
+  const embedded = window.top !== window;
+  const policy = document.permissionsPolicy || document.featurePolicy;
+  if (policy?.allowsFeature('camera') === false) {
+    showDenied(embedded
+      ? 'This preview does not allow camera access. Open PeekGuard in a new tab to use Live camera.'
+      : 'Camera access is blocked by this page’s settings. You can still test PeekGuard with a photo.', embedded);
     return;
   }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showDenied('The camera is not available here. Open PeekGuard directly in a browser over HTTPS, or test with a photo.', embedded);
+    return;
+  }
+  const session = {};
+  state.cameraSession = session;
+  $('camera-empty').hidden = false;
+  $('camera-denied').hidden = true;
   $('start-btn').disabled = true;
   setStatus('Asking for the camera…', 'busy');
+  const video = $('video');
   try {
-    state.stream = await navigator.mediaDevices.getUserMedia({
+    const stream = await navigator.mediaDevices.getUserMedia({
       video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false,
     });
+    if (state.cameraSession !== session) {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+    state.stream = stream;
+    stream.getVideoTracks().forEach((track) => track.addEventListener('ended', () => {
+      if (state.cameraSession !== session) return;
+      stopGuarding();
+      showDenied('The camera disconnected or access was turned off. Check the camera, then try again.');
+    }, { once: true }));
+    video.srcObject = stream;
+    await video.play();
   } catch (err) {
-    $('start-btn').disabled = false;
-    setStatus('Ready', 'ok');
-    showDenied(err && err.name === 'NotFoundError'
-      ? 'No camera was found on this device. You can still test PeekGuard with a photo.'
-      : null);
+    if (state.cameraSession !== session) return;
+    const playbackFailed = Boolean(state.stream);
+    stopGuarding();
+    if (playbackFailed) {
+      showDenied('The camera connected, but the video could not start. Select Start guarding to try again.');
+    } else if (err.name === 'NotAllowedError' && embedded) {
+      showDenied('Camera access was blocked in this preview. Open PeekGuard in a new tab and allow camera access there.', true);
+    } else {
+      const details = {
+        NotAllowedError: 'Allow camera access in your browser’s site settings, then select Start guarding again.',
+        NotFoundError: 'No camera was found on this device. You can still test PeekGuard with a photo.',
+        NotReadableError: 'The camera could not start. Close other apps using it, check your device’s camera settings, then try again.',
+      };
+      showDenied(details[err.name] || 'The camera could not start. Check that it is connected, then try again.');
+    }
     return;
   }
-  const video = $('video');
-  video.srcObject = state.stream;
-  await video.play();
+  if (state.cameraSession !== session) return;
   $('camera-empty').hidden = true;
-  $('camera-denied').hidden = true;
+  $('face-count').textContent = 'Checking for faces…';
+  $('live-chip').dataset.alert = 'false';
   $('live-chip').hidden = false;
   document.body.classList.add('guarding');
   state.guarding = true;
@@ -158,10 +192,11 @@ async function startGuarding() {
   $('start-btn').textContent = 'Stop guarding';
   $('start-btn').disabled = false;
   setStatus('Guarding', 'live');
-  loop();
+  loop(session);
 }
 
 function stopGuarding() {
+  state.cameraSession = null;
   state.guarding = false;
   clearTimeout(state.loopTimer);
   if (state.stream) state.stream.getTracks().forEach((t) => t.stop());
@@ -173,30 +208,33 @@ function stopGuarding() {
   $('camera-empty').hidden = false;
   document.body.classList.remove('guarding');
   $('start-btn').textContent = 'Start guarding';
+  $('start-btn').disabled = !state.ready;
   hideCurtain();
   if (state.ready) setStatus('Ready', 'ok');
 }
 
-function showDenied(text) {
+function showDenied(text, openDirectly = false) {
+  $('denied-text').textContent = text;
+  $('camera-direct').hidden = !openDirectly;
   $('camera-empty').hidden = true;
   $('camera-denied').hidden = false;
-  if (text) $('denied-text').textContent = text;
+  setStatus('Camera unavailable', 'error');
 }
 
-async function loop() {
-  if (!state.guarding) return;
+async function loop(session) {
+  if (state.cameraSession !== session) return;
   const video = $('video');
   if (!state.busy && state.ready && video.readyState >= 2) {
     state.busy = true;
     try {
       const needed = NEEDED[state.sensitivity] || 5;
       const wantSnapshot = state.armed && !state.alertOn && state.streak + 1 >= needed;
-      const r = await detect(video, { snapshot: wantSnapshot });
-      handleFrame(r, needed);
+      const r = await detect(video, { snapshot: wantSnapshot, minFaceRatio: 0 });
+      if (state.cameraSession === session) handleFrame(r, needed);
     } catch (_) { /* timeouts already restart the worker */ }
     state.busy = false;
   }
-  state.loopTimer = setTimeout(loop, FRAME_MS);
+  if (state.cameraSession === session) state.loopTimer = setTimeout(() => loop(session), FRAME_MS);
 }
 
 function handleFrame(r, needed) {
@@ -374,7 +412,7 @@ function showTab(which) {
   $('tab-photo').setAttribute('aria-selected', String(!camera));
   $('panel-camera').hidden = !camera;
   $('panel-photo').hidden = camera;
-  if (!camera && state.guarding) stopGuarding();
+  if (!camera && state.cameraSession) stopGuarding();
 }
 
 function wire() {

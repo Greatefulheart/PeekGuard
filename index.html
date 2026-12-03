@@ -47,9 +47,12 @@
               <p class="fine">The video is processed on this device and is never uploaded or recorded.</p>
             </div>
             <div class="viewer-empty denied" id="camera-denied" hidden>
-              <h2>Camera is blocked</h2>
-              <p id="denied-text">Allow camera access in Chrome: click the icon at the left of the address bar, set Camera to Allow, then reload. Or try PeekGuard with a photo instead.</p>
-              <button type="button" class="btn btn-secondary" id="denied-photo">Test with a photo</button>
+              <h2>Camera unavailable</h2>
+              <p id="denied-text"></p>
+              <div class="actions">
+                <a class="btn btn-secondary" id="camera-direct" href="./" target="_blank" rel="noopener" hidden>Open in a new tab</a>
+                <button type="button" class="btn btn-secondary" id="denied-photo">Test with a photo</button>
+              </div>
             </div>
             <div class="live-chip" id="live-chip" hidden><span class="dot"></span><span id="face-count">0 faces</span></div>
           </div>
